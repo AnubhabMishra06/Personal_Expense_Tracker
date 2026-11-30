@@ -1,0 +1,15 @@
+{
+  "name": "personal-expense-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simple browser-based personal expense tracker",
+  "scripts": {
+    "start": "serve -s . -l $PORT"
+  },
+  "dependencies": {
+    "serve": "^14.2.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
