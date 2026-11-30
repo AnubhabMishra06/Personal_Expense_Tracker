@@ -1,42 +1,45 @@
-# Personal Expense Tracker
+# Spendwise – Personal Expense Tracker
 
-A lightweight browser-based expense tracker built with HTML, CSS, and vanilla JavaScript.
+A simple, responsive college mini-project for recording income and expenses in Indian Rupees (₹).
 
 ## Features
+- Add income and expense transactions
+- Description, category and date for each record
+- Automatic income, expense and available-balance totals
+- Recent transaction history
+- Delete one transaction or clear all records
+- Responsive dashboard for desktop and mobile
+- PostgreSQL persistence, so records remain after refresh and across browser sessions
 
-- Add income and expense records
-- Enter a description, amount, type, and category
-- Calculate the running balance (income minus expenses)
-- Clear all records
-- Simple responsive layout
-
-## Project structure
-
-```text
-Personal_Expense_Tracker/
-├── index.html
-├── styles.css
-├── app.js
-├── README.md
-└── .gitignore
-```
+## Technology
+HTML, CSS, JavaScript, Node.js, Express and PostgreSQL.
 
 ## Run locally
+1. Install Node.js 18 or newer and PostgreSQL.
+2. Clone this repository and run `npm install`.
+3. Create a PostgreSQL database.
+4. Set `DATABASE_URL` to your PostgreSQL connection string.
+5. Run `npm start` and open `http://localhost:3000`.
 
-1. Clone or download this repository.
-2. Open the project folder in VS Code.
-3. Open `index.html` in a browser, or use the Live Server extension.
+Example:
+```bash
+DATABASE_URL=postgresql://username:password@localhost:5432/expense_tracker npm start
+```
 
-No build step or package installation is required.
+The application creates the `transactions` table and its date index automatically when the server starts. No manual SQL setup is required.
 
-## Current limitations
+## Railway deployment
+Deploy this repository as a Node.js service and add a PostgreSQL service to the same Railway project. Set the app service variable:
 
-- Records are kept in memory only and will be lost when the page is refreshed or closed.
-- This is a front-end learning project. It does not connect to a bank or use a backend.
-- Amounts are displayed as entered, with two decimal places.
+```
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+```
 
-## Technologies
+Railway supplies the database connection string. Keep credentials in environment variables and never commit them to GitHub.
 
-- HTML5
-- CSS3
-- JavaScript (vanilla)
+## API
+- `GET /api/health` – database connection health
+- `GET /api/transactions` – transactions and summary totals
+- `POST /api/transactions` – add a transaction
+- `DELETE /api/transactions/:id` – delete one transaction
+- `DELETE /api/transactions` – clear all transactions
