@@ -2,6 +2,12 @@
 
 A simple, responsive college mini-project for recording income and expenses in Indian Rupees (₹).
 
+## Live Website
+
+**Deployed application:** https://personal-expense-tracker-production-65cf28fd.up.railway.app
+
+Open the live Spendwise application: [Personal Expense Tracker](https://personal-expense-tracker-production-65cf28fd.up.railway.app)
+
 ## Features
 - Add income and expense transactions
 - Description, category and date for each record
