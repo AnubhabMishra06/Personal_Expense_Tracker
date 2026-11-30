@@ -1,71 +1,16 @@
-const records = [];
-
-function addRecord(description, amount, type, category) {
-  if (!description.trim() || !category.trim() || !Number.isFinite(amount) || amount <= 0) {
-    throw new Error("Invalid record");
-  }
-
-  const record = {
-    description: description.trim(),
-    amount,
-    type,
-    category
-  };
-
-  records.push(record);
-  return record;
-}
-
-function balance() {
-  return records.reduce(
-    (sum, record) => sum + (record.type === "income" ? record.amount : -record.amount),
-    0
-  );
-}
-
-function render() {
-  const list = document.getElementById("records");
-  if (!list) return;
-
-  list.innerHTML = records
-    .map(record => {
-      const item = document.createElement("li");
-      item.textContent = `${record.description} — ${record.type} — ${record.category}: ${record.amount.toFixed(2)}`;
-      return item.outerHTML;
-    })
-    .join("");
-
-  document.getElementById("balance").textContent = balance().toFixed(2);
-}
-
-if (typeof document !== "undefined") {
-  document.addEventListener("DOMContentLoaded", () => {
-    const form = document.getElementById("expenseForm");
-
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-
-      try {
-        addRecord(
-          document.getElementById("description").value,
-          Number(document.getElementById("amount").value),
-          document.getElementById("type").value,
-          document.getElementById("category").value
-        );
-        render();
-        form.reset();
-      } catch (error) {
-        alert(error.message);
-      }
-    });
-
-    document.getElementById("clear").addEventListener("click", () => {
-      records.length = 0;
-      render();
-    });
-  });
-}
-
-if (typeof module !== "undefined") {
-  module.exports = { records, addRecord, balance, render };
-}
+const currency = new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR"});
+const form=document.getElementById("transactionForm"), list=document.getElementById("transactionList"), message=document.getElementById("formMessage"), clearButton=document.getElementById("clearButton");
+let transactions=[];
+const money=value=>currency.format(Number(value)||0);
+const dateLabel=value=>new Date(value+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+document.getElementById("todayLabel").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+async function request(url,options={}){const response=await fetch(url,{headers:{"Content-Type":"application/json"},...options});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Something went wrong. Please try again.");return data;}
+function renderSummary(summary){document.getElementById("balance").textContent=money(summary.balance);document.getElementById("income").textContent=money(summary.income);document.getElementById("expenses").textContent=money(summary.expenses);}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderTransactions(){document.getElementById("transactionCount").textContent=transactions.length+" "+(transactions.length===1?"record":"records");clearButton.disabled=!transactions.length;if(!transactions.length){list.innerHTML='<div class="empty-state"><div class="empty-icon">↕</div><strong>No transactions yet</strong><p>Add your first income or expense to get started.</p></div>';return;}list.innerHTML=transactions.map(item=>{const inc=item.type==="income";return '<div class="transaction-row"><div class="transaction-symbol '+item.type+'">'+(inc?"↙":"↗")+'</div><div class="transaction-info"><div class="transaction-title">'+escapeHtml(item.description)+'</div><div class="transaction-meta">'+escapeHtml(item.category)+' · '+dateLabel(item.date)+'</div></div><div class="transaction-amount '+item.type+'">'+(inc?"+":"−")+money(item.amount)+'</div><button class="delete-btn" type="button" data-delete="'+item.id+'" aria-label="Delete transaction">×</button></div>';}).join("");}
+async function loadTransactions(){list.innerHTML='<div class="empty-state"><strong>Loading transactions…</strong></div>';try{const data=await request("/api/transactions");transactions=data.transactions;renderTransactions();renderSummary(data.summary);}catch(error){list.innerHTML='<div class="empty-state"><strong>Could not load your data</strong><p>'+escapeHtml(error.message)+'</p></div>';}}
+form.addEventListener("submit",async e=>{e.preventDefault();const button=form.querySelector("button[type=submit]");button.disabled=true;message.textContent="Saving transaction…";message.classList.remove("error");try{await request("/api/transactions",{method:"POST",body:JSON.stringify({description:document.getElementById("description").value.trim(),amount:Number(document.getElementById("amount").value),type:document.getElementById("type").value,category:document.getElementById("category").value,date:document.getElementById("date").value})});form.reset();document.getElementById("date").value=new Date().toISOString().slice(0,10);message.textContent="Transaction saved successfully.";await loadTransactions();}catch(err){message.textContent=err.message;message.classList.add("error");}finally{button.disabled=false;}});
+list.addEventListener("click",async e=>{const button=e.target.closest("[data-delete]");if(!button)return;button.disabled=true;try{await request("/api/transactions/"+encodeURIComponent(button.dataset.delete),{method:"DELETE"});await loadTransactions();}catch(err){button.disabled=false;message.textContent=err.message;message.classList.add("error");}});
+clearButton.addEventListener("click",async()=>{if(!transactions.length||!confirm("Delete all transactions? This cannot be undone."))return;clearButton.disabled=true;try{await request("/api/transactions",{method:"DELETE"});await loadTransactions();}catch(err){message.textContent=err.message;message.classList.add("error");clearButton.disabled=false;}});
+loadTransactions();
